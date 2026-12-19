@@ -80,6 +80,7 @@ async function getEstimates(env, owner, url) {
 __name(getEstimates, "getEstimates");
 
 // dist/server/auth.js
+var initialSchema = ["CREATE TABLE IF NOT EXISTS stockline_config (\n  owner_id TEXT PRIMARY KEY,\n  token TEXT NOT NULL,\n  generation TEXT NOT NULL,\n  updated_at INTEGER NOT NULL\n)", "CREATE TABLE IF NOT EXISTS stockline_rate (\n  owner_id TEXT PRIMARY KEY,\n  minute INTEGER NOT NULL,\n  used INTEGER NOT NULL\n)", "CREATE TABLE IF NOT EXISTS stockline_settings (\n  owner_id TEXT PRIMARY KEY,\n  data TEXT NOT NULL,\n  rev INTEGER NOT NULL\n)", "CREATE TABLE IF NOT EXISTS stockline_login (\n  id INTEGER PRIMARY KEY CHECK(id=1),\n  deadline INTEGER NOT NULL,\n  used INTEGER NOT NULL\n)", "CREATE TABLE IF NOT EXISTS stockline_estimates (\n  owner_id TEXT NOT NULL,\n  symbol TEXT NOT NULL,\n  year INTEGER NOT NULL,\n  data TEXT NOT NULL,\n  fetched_at INTEGER NOT NULL,\n  PRIMARY KEY (owner_id, symbol)\n)", "CREATE TABLE IF NOT EXISTS stockline_enrollment (\n  id INTEGER PRIMARY KEY CHECK(id=1),\n  salt TEXT NOT NULL\n)", "CREATE TABLE IF NOT EXISTS stockline_owner_auth (\n  id INTEGER PRIMARY KEY CHECK(id=1),\n  salt TEXT NOT NULL,\n  pepper TEXT NOT NULL,\n  verifier TEXT NOT NULL,\n  session_key TEXT NOT NULL\n)"];
 var OWNER = "stockline-standalone-owner";
 var COOKIE = "__Host-stockline";
 var AGE = 14 * 86400;
@@ -181,7 +182,17 @@ async function standaloneAuth(req, env, url) {
   const now = Math.floor(Date.now() / 1e3);
   try {
     const browser = env.STOCKLINE_BROWSER_DEPLOY === "1";
-    const stored = browser ? await env.DB.prepare("SELECT salt,pepper,verifier,session_key FROM stockline_owner_auth WHERE id=?1").bind(1).first() : null;
+    const readOwner = /* @__PURE__ */ __name(() => env.DB.prepare("SELECT salt,pepper,verifier,session_key FROM stockline_owner_auth WHERE id=?1").bind(1).first(), "readOwner");
+    let stored = null;
+    if (browser) {
+      try {
+        stored = await readOwner();
+      } catch (err) {
+        if (method !== "GET" || !["/", "/index.html", "/_auth/login"].includes(path) || !/no such table:\s*stockline_owner_auth\b/i.test(String(err?.message))) throw err;
+        await env.DB.batch(initialSchema.map((sql) => env.DB.prepare(sql)));
+        stored = await readOwner();
+      }
+    }
     const initial = env.STOCKLINE_PASSWORD;
     const enrolling = browser && !stored;
     let salt = decode(browser ? stored?.salt : env.STOCKLINE_AUTH_SALT, 16);

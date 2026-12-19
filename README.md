@@ -17,7 +17,7 @@ The first sign-in uses the password from Cloudflare over HTTPS to authorize init
 
 ## How automated deployment works
 
-Cloudflare provisions and binds D1 using `wrangler.jsonc`, then reads the `build` and `deploy` scripts in `package.json`. The latter applies D1 migrations by binding name before publishing the Worker. Wrangler is version-pinned. If Cloudflare reports a D1 permissions error during the build, stop instead of enabling a paid plan: the build token needs **D1: Edit** on this account.
+The Wrangler config deliberately omits the account-specific D1 ID. Cloudflare deploys using its normal deploy command; Stockline initializes the database schema on the first browser visit. If an existing Cloudflare build reports a D1 permission error, do not upgrade the plan: its build token may need **D1: Edit** for this account, or the deployment form must provision the D1 binding explicitly.
 
 ## Free-plan limits
 
