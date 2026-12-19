@@ -1,0 +1,31 @@
+{
+  "name": "stockline",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --check worker.js",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "cloudflare": {
+    "bindings": {
+      "STOCKLINE_PASSWORD": {
+        "description": "Create and save a unique, password-manager-generated password (at least 20 characters). You will use it to open your private watchlist."
+      },
+      "FINNHUB_TOKEN": {
+        "description": "Paste your free key from the [Finnhub dashboard](https://finnhub.io/dashboard)."
+      },
+      "TRADYTICS_TOKEN": {
+        "description": "Paste your free Tradytics API key, or enter skip to leave the fallback off."
+      },
+      "DB": {
+        "description": "Leave the default: Cloudflare will create and connect a D1 database."
+      }
+    }
+  },
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

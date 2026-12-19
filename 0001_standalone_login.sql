@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS stockline_login (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  deadline INTEGER NOT NULL,
+  used INTEGER NOT NULL
+);
