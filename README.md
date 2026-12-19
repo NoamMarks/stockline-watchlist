@@ -19,6 +19,10 @@ The first sign-in uses the password from Cloudflare over HTTPS to authorize init
 
 The Wrangler config deliberately omits the account-specific D1 ID. Cloudflare deploys using its normal deploy command; Stockline initializes the database schema on the first browser visit. If an existing Cloudflare build reports a D1 permission error, do not upgrade the plan: its build token may need **D1: Edit** for this account, or the deployment form must provision the D1 binding explicitly.
 
+## Last earnings report
+
+Stockline shows published report dates (actual EPS or revenue present), not dates with estimates only. Finnhub Free covers roughly the past month; the optional Tradytics key with the **market** scope adds up to 180 days of US calendar coverage. Keep **research** on the same key for Forward P/E. Missing verified dates remain blank. The two Tradytics features share the same free request limits.
+
 ## Free-plan limits
 
 Cloudflare Workers Free has 100,000 requests/day and 10 ms CPU/request; D1 Free includes 5 million rows read/day, 100,000 rows written/day and 5 GB of total storage. Workers Builds Free includes 3,000 build minutes/month. Finnhub Free allows 60 calls/min; Tradytics Free allows 5 calls/min and 50 answered calls/day. None of the configured services is a timed trial. Free quotas and pricing are controlled by the providers, and the app does not enable paid tiers.
