@@ -1,0 +1,46 @@
+name: Stockline browser CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stockline-e2e:
+    name: Stockline browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check release and run unit and Worker tests
+        run: |
+          unzip -q source-code.zip -d checked-source
+          node --check worker.js
+          npm --prefix checked-source test
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
+          import worker from './worker.js';
+          for (const file of ['index.html', 'app.mjs', 'market.mjs', 'model.mjs']) {
+            const path = file === 'index.html' ? '/' : '/' + file;
+            const request = new Request('https://stockline.example' + path, {headers: {'oai-authenticated-user-id': 'ci-fixture'}});
+            const response = await worker.fetch(request, {}, {});
+            assert.equal(response.status, 200, file);
+            assert.equal(await response.text(), await readFile('checked-source/client/' + file, 'utf8'), file);
+          }
+          JS
+      - name: Install test browser
+        run: |
+          python -m pip install playwright==1.62.0
+          npm install --prefix "$RUNNER_TEMP/stockline-browser" --ignore-scripts --no-audit --no-fund @sparticuz/chromium@158.0.1
+          browser_path=$(node --input-type=module -e "const {default:c}=await import(process.env.RUNNER_TEMP+'/stockline-browser/node_modules/@sparticuz/chromium/build/index.js'); console.log(await c.executablePath())")
+          echo "STOCKLINE_CHROME=$browser_path" >> "$GITHUB_ENV"
+      - name: Test adding FROG, automatic polling, resume, rate limit and timeout recovery
+        working-directory: checked-source
+        run: python tests/quote-refresh-browser.py
